@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container page-offset">
+    <div class="library-header">
+        <h1 class="page-title" style="margin-bottom: 0;">My Cookbook</h1>
+        <a href="/" class="btn btn-primary">+ Add New</a>
+    </div>
+
+    {% if not recipes %}
+    <div class="empty-state">
+        <h3>No recipes yet</h3>
+        <p>Time to start cooking!</p>
+        <a href="/" class="btn btn-primary">Create your first recipe</a>
+    </div>
+    {% else %}
+    <div class="recipe-grid">
+        {% for recipe in recipes %}
+        <a href="/recipes/{{ recipe.id }}" class="recipe-card">
+            {% if recipe.image_url %}
+            <div class="card-image">
+                <img src="{{ recipe.image_url }}">
+            </div>
+            {% else %}
+            <div class="card-image-placeholder">
+                <span>🍽️</span>
+            </div>
+            {% endif %}
+            <div class="card-content">
+                <div class="card-title">{{ recipe.title }}</div>
+                <div class="card-meta" style="font-style: italic; font-size: 0.8rem;">
+                    {{ recipe.display_date }}
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+
+<body style="font-family: system-ui; max-width: 520px; margin: 40px auto;">
+  <h2>Signing you in…</h2>
+  <p>If this takes more than a few seconds, go back and request a new link.</p>
+
+  <script>
+    // Supabase returns tokens in the URL fragment (#access_token=...&refresh_token=...)
+    const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
+    const params = new URLSearchParams(hash);
+
+    const access_token = params.get("access_token");
+
+    async function finalize() {
+      if (!access_token) {
+        document.body.innerHTML = "<h3>Missing access token</h3><p>Try requesting a new magic link.</p>";
+        return;
+      }
+
+      const res = await fetch("/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ access_token })
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        document.body.innerHTML = "<h3>Login failed</h3><pre>" + text + "</pre>";
+        return;
+      }
+
+      window.location.href = "/";
+    }
+
+    finalize();
+  </script>
+</body>
+
+</html>

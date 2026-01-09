@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set data = current_variation.data if current_variation else {} %}
+
+<!-- Main Grid Layout -->
+<div class="recipe-detail-grid page-offset">
+
+    <!-- ROW 1: Image & Header Info (Strict Equal Height) -->
+    <!-- Col 1: Image Only -->
+    <div class="header-image-col">
+        <div id="image-area" class="image-container">
+            {% if data.image_url %}
+            <img src="{{ data.image_url }}" onclick="document.getElementById('fileInput').click()"
+                title="Click to replace">
+            {% else %}
+            <!-- Dropzone -->
+            <div id="dropzone" class="image-dropzone">
+                <div style="text-align: center;">
+                    <span style="font-size: 2rem;">📷</span><br>
+                    Drag & Drop image
+                </div>
+            </div>
+            {% endif %}
+            <input type="file" id="fileInput" accept="image/*" style="display: none;">
+        </div>
+    </div>
+
+    <!-- Col 2: Description Box -->
+    <div class="header-info-col box-bordered">
+        <h1 class="recipe-title">
+            {% if ' (Original)' in current_variation.name or current_variation.name == 'Original (AI)' %}
+            {{ data.name }}
+            {% else %}
+            {{ current_variation.name }}
+            {% endif %}
+        </h1>
+        <p class="recipe-description">
+            {{ data.description }}
+        </p>
+
+        <div class="recipe-meta-row-left">
+            {% set time_val = data.cooking_time.display if data.cooking_time.display is defined else data.cooking_time
+            %}
+            {% if time_val %}
+            <div class="meta-item">⏱ {{ time_val }}</div>
+            {% endif %}
+
+            {% if data.servings %}
+            <div class="meta-item">🍽️ {{ data.servings }} servings</div>
+            {% endif %}
+
+            {% if data.serving_size %}
+            <div class="meta-item">⚖️ {{ data.serving_size }}</div>
+            {% endif %}
+
+            {% if data.meta and data.meta.difficulty %}
+            <div class="meta-item">📊 {{ data.meta.difficulty }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ROW 2: Actions & Controls -->
+    <!-- Col 1: Replace Button -->
+    <div class="image-actions-col">
+        {% if data.image_url %}
+        <button onclick="document.getElementById('fileInput').click()" class="btn-text-replace">Replace Image</button>
+        {% endif %}
+    </div>
+
+    <!-- Col 2: Controls -->
+    <div class="controls-col">
+        <div class="version-controls">
+            <span class="label-small">VERSION</span>
+            {% for v in variations %}
+            <a href="/recipes/{{ recipe.id }}?variation_id={{ v.id }}"
+                class="btn-pill {{ 'active' if v.id == current_variation.id else '' }}">
+                {{ v.name }}
+            </a>
+            {% endfor %}
+            <button onclick="document.getElementById('variationModal').showModal()" class="btn-pill-new">+ New</button>
+        </div>
+        <button type="button" onclick="document.getElementById('deleteModal').showModal()" class="btn-delete"
+            style="background:none; border:none; cursor:pointer;">Delete</button>
+    </div>
+
+    <!-- ROW 3: Content Ingredients & Instructions -->
+
+    <!-- GRID ITEM 1: Ingredients (Left Col) -->
+    <div class="sidebar-col sidebar-aligned">
+        <div class="section-block">
+            <h3 class="section-heading">Ingredients</h3>
+            <ul class="ingredient-list">
+                {% for ing in data.ingredients %}
+                <li class="ingredient-item">
+                    <input type="checkbox" onclick="toggleIng(this)">
+                    <span>
+                        <strong>{{ ing.amount|format_amount if ing.amount else '' }} {{ ing.unit }}</strong>
+                        {{ ing.item }}
+                        {% if ing.notes %}
+                        <br><em class="note">{{ ing.notes }}</em>
+                        {% endif %}
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- GRID ITEM 2: Instructions (Right Col) -->
+    <div class="main-content-col">
+        <div class="box-bordered">
+            <h3 class="section-heading">Instructions</h3>
+            <div class="instructions-list">
+                {% for step in data.instructions %}
+                <div class="instruction-step">
+                    <div class="step-num">{{ loop.index }}</div>
+                    <div class="step-text">{{ step }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- GRID ITEM 3: Nutrition (Left Col, Row 2) -->
+    <div class="sidebar-col">
+        {% if data.nutrition_value %}
+        <div class="section-block">
+            <h3 class="section-heading">Nutrition Facts</h3>
+            <div class="nutrition-box">
+                <table class="nutrition-table" style="width: 100%;">
+                    {% if data.nutrition_value.per_serving %}
+                    <!-- NEW FORMAT -->
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Portion{% if data.nutrition_value.serving_g %} <span
+                                    style="font-weight:normal; font-size:0.85em; color:#666;">({{
+                                    data.nutrition_value.serving_g|int }}g)</span>{% endif %}</th>
+                            <th>100g</th>
+                            <th>Macro %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="nutrition-highlight-row">
+                            <td class="label" style="padding-left: 0.5rem;">Energy</td>
+                            <td>{{ data.nutrition_value.per_serving.energy_kcal|round|int }} kcal</td>
+                            <td>{{ (data.nutrition_value.per_100g.energy_kcal|round|int) if
+                                data.nutrition_value.per_100g else
+                                '-' }} kcal</td>
+                            <td></td> <!-- Blank for Energy % -->
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Protein</td>
+                            <td>{{ data.nutrition_value.per_serving.protein_g|round|int }}g</td>
+                            <td>{{ (data.nutrition_value.per_100g.protein_g|round|int) if data.nutrition_value.per_100g
+                                else '-' }}g
+                            </td>
+                            <td>{{ (data.nutrition_value.macro_distribution.protein_pct|round|int) if
+                                data.nutrition_value.macro_distribution else '-' }}%</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Fat</td>
+                            <td>{{ data.nutrition_value.per_serving.fat_g|round|int }}g</td>
+                            <td>{{ (data.nutrition_value.per_100g.fat_g|round|int) if data.nutrition_value.per_100g else
+                                '-' }}g
+                            </td>
+                            <td>{{ (data.nutrition_value.macro_distribution.fat_pct|round|int) if
+                                data.nutrition_value.macro_distribution else '-' }}%</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Carbs</td>
+                            <td>{{ data.nutrition_value.per_serving.carbs_g|round|int }}g</td>
+                            <td>{{ (data.nutrition_value.per_100g.carbs_g|round|int) if data.nutrition_value.per_100g
+                                else '-' }}g
+                            </td>
+                            <td>{{ (data.nutrition_value.macro_distribution.carbs_pct|round|int) if
+                                data.nutrition_value.macro_distribution else '-' }}%</td>
+                        </tr>
+                    </tbody>
+                    {% else %}
+                    <!-- OLD FORMAT (Legacy Support) -->
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Portion</th>
+                            <th>100g</th>
+                            <th>%*</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if data.nutrition_value.calories %}
+                        <tr class="nutrition-highlight-row">
+                            <td class="label" style="padding-left: 0.5rem;">Energy (kcal)</td>
+                            <td>{{ data.nutrition_value.calories.per_serving|int if
+                                data.nutrition_value.calories.per_serving else '-' }}</td>
+                            <td>{{ data.nutrition_value.calories.per_100g|int if data.nutrition_value.calories.per_100g
+                                else '-' }}</td>
+                            <td style="padding-right: 0.5rem;">{{
+                                data.nutrition_value.calories.percentage_daily_value|int if
+                                data.nutrition_value.calories.percentage_daily_value else '-' }}%</td>
+                        </tr>
+                        {% endif %}
+                        {% if data.nutrition_value.protein %}
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Protein</td>
+                            <td>{{ data.nutrition_value.protein.per_serving|int if
+                                data.nutrition_value.protein.per_serving else '-' }}g</td>
+                            <td>{{ data.nutrition_value.protein.per_100g|int if data.nutrition_value.protein.per_100g
+                                else '-' }}g</td>
+                            <td>{{ data.nutrition_value.protein.percentage_daily_value|int if
+                                data.nutrition_value.protein.percentage_daily_value else '-' }}%</td>
+                        </tr>
+                        {% endif %}
+                        {% if data.nutrition_value.fat %}
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Fat</td>
+                            <td>{{ data.nutrition_value.fat.per_serving|int if data.nutrition_value.fat.per_serving else
+                                '-' }}g</td>
+                            <td>{{ data.nutrition_value.fat.per_100g|int if data.nutrition_value.fat.per_100g else '-'
+                                }}g</td>
+                            <td>{{ data.nutrition_value.fat.percentage_daily_value|int if
+                                data.nutrition_value.fat.percentage_daily_value else '-' }}%</td>
+                        </tr>
+                        {% endif %}
+                        {% if data.nutrition_value.carbs %}
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Carbs</td>
+                            <td>{{ data.nutrition_value.carbs.per_serving|int if data.nutrition_value.carbs.per_serving
+                                else '-' }}g</td>
+                            <td>{{ data.nutrition_value.carbs.per_100g|int if data.nutrition_value.carbs.per_100g else
+                                '-' }}g</td>
+                            <td>{{ data.nutrition_value.carbs.percentage_daily_value|int if
+                                data.nutrition_value.carbs.percentage_daily_value else '-' }}%</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                    {% endif %}
+                </table>
+                <p class="nutrition-footer">
+                    {% if data.nutrition_value.per_serving %}
+                    AI estimates. Macro % based on calories.
+                    {% else %}
+                    * % Daily Value. AI estimates.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- GRID ITEM 4: Chef's Notes (Right Col, Row 2) -->
+    <div class="main-content-col">
+        {% if data.cooking_notes %}
+        <div class="notes-col">
+            <h3 class="section-heading">Chef's Notes</h3>
+            <ul class="notes-list">
+                {% for tip in data.cooking_notes %}
+                <li>{{ tip }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- Variation Modal -->
+<dialog id="variationModal" class="modal-dialog"
+    style="padding: 0; border: none; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 500px; width: 100%;">
+    <form action="/recipes/{{ recipe.id }}/variations" method="post"
+        style="padding: 2.5rem; display: flex; flex-direction: column; gap: 1.5rem;">
+        <h3 style="margin: 0; font-size: 1.5rem;">Remix this recipe</h3>
+
+        <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 0.5rem;">Version Name</label>
+            <input name="name" class="input-base" placeholder="e.g. Spicy Version" required>
+        </div>
+
+        <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 0.5rem;">Instructions</label>
+            <textarea name="instruction" class="input-base" rows="4"
+                placeholder="What should we change? (e.g. make it vegan, add more spice)" required></textarea>
+        </div>
+
+        <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
+            <button type="button" class="btn btn-secondary"
+                onclick="document.getElementById('variationModal').close()">Cancel</button>
+            <button type="submit" class="btn btn-primary">Generate</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Delete Confirmation Modal -->
+<dialog id="deleteModal" class="modal-dialog"
+    style="padding: 0; border: none; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 400px; width: 100%;">
+    <div style="padding: 2rem; text-align: center;">
+        <h3 style="margin-top: 0; margin-bottom: 1rem; color: #d00;">Delete this Version?</h3>
+        <p style="color: #666; margin-bottom: 2rem;">
+            Are you sure you want to delete <strong>{{ current_variation.name }}</strong>? This action cannot be undone.
+        </p>
+        <div style="display: flex; gap: 1rem; justify-content: center;">
+            <button onclick="document.getElementById('deleteModal').close()" class="btn btn-secondary">Cancel</button>
+            <form action="/recipes/{{ recipe.id }}/variations/{{ current_variation.id }}/delete" method="POST">
+                <button type="submit" class="btn btn-primary"
+                    style="background-color: #d00; border: none;">Delete</button>
+            </form>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleIng(cb) {
+        const span = cb.nextElementSibling;
+        if (cb.checked) {
+            span.style.textDecoration = 'line-through';
+            span.style.color = '#ccc';
+        } else {
+            span.style.textDecoration = 'none';
+            span.style.color = 'inherit';
+        }
+    }
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+
+    if (dropzone) {
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); });
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) uploadImage(e.dataTransfer.files[0]);
+        });
+    }
+
+    if (fileInput) {
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length) uploadImage(fileInput.files[0]);
+        });
+    }
+
+    async function uploadImage(file) {
+        if (!file.type.startsWith('image/')) {
+            alert('Please upload an image file.');
+            return;
+        }
+        const formData = new FormData();
+        formData.append('file', file);
+        if (dropzone) dropzone.innerHTML = 'Uploading...';
+
+        try {
+            const res = await fetch('/recipes/{{ recipe.id }}/image', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.url) location.reload();
+            else alert('Upload failed');
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+</script>
+{% endblock %}

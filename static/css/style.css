@@ -1,0 +1,726 @@
+/* Modern Chic Variables */
+:root {
+  --bg-color: #fcfcfc;
+  --text-color: #1a1a1a;
+  --accent-color: #000;
+  --accent-orange: #F95B00;
+  --accent-pink: #FC90E6;
+  --secondary-bg: #fff;
+  --border-color: #e5e5e5;
+  --font-heading: 'DM Serif Display', serif;
+  --font-body: 'Inter', sans-serif;
+  --primary-border: #333;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Typography */
+h1,
+h2,
+h3,
+h4,
+.logo {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  margin: 0;
+}
+
+/* Layout */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  /* Ensure main takes full width of container logic if needed, but it's a block */
+  display: flex;
+  flex-direction: column;
+  /* To handle internal flex children if any */
+}
+
+/* Consistent Page Spacing */
+.page-offset {
+  padding-top: 2rem;
+}
+
+/* Navbar */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem 1.5rem;
+  margin-bottom: 2rem;
+  flex: 0 0 auto;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.logo img {
+  height: 60px;
+  /* Adjust based on navbar preference */
+  width: auto;
+  display: block;
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: #555;
+  margin-left: 1rem;
+  font-size: 0.95rem;
+  transition: color 0.2s;
+}
+
+.nav-links a:hover {
+  color: var(--accent-orange);
+}
+
+.btn-nav {
+  display: inline-block;
+  padding: 0.5rem 1.2rem;
+  border-radius: 50px;
+  text-decoration: none;
+  font-weight: 500;
+  transition: all 0.2s;
+  background-color: var(--accent-orange);
+  color: white !important;
+  /* Override default link color */
+}
+
+.btn-nav:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+/* Footer (Sticky) */
+.site-footer {
+  border-top: 1px solid var(--border-color);
+  padding: 2rem 0;
+  margin-top: 4rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #666;
+  background: #fff;
+}
+
+.site-footer a {
+  color: inherit;
+  text-decoration: none;
+  margin: 0 0.5rem;
+}
+
+.site-footer a:hover {
+  text-decoration: underline;
+}
+
+/* Inputs & Buttons */
+.input-base {
+  width: 100%;
+  padding: 0.8rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.btn {
+  padding: 0.8rem 1.5rem;
+  border-radius: 50px;
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: none;
+  display: inline-block;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background-color: var(--accent-orange);
+  color: white;
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
+}
+
+.btn-secondary {
+  background-color: transparent;
+  border: 1px solid #ddd;
+  color: var(--text-color);
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent-orange);
+  color: var(--accent-orange);
+}
+
+/* RECIPE DETAIL GRID */
+.recipe-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 2.2fr;
+  /* ~31% | 69% */
+  gap: 2rem;
+  align-items: stretch;
+  margin-bottom: 4rem;
+}
+
+/* Row 1: Header Image & Info */
+.header-image-col {
+  grid-column: 1 / 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.header-info-col {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.image-container {
+  width: 100%;
+  height: auto;
+  /* Allow height to be determined by width + aspect ratio */
+  aspect-ratio: 1;
+  /* Enforce square shape for consistency */
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.image-container img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+  flex: 1;
+}
+
+.image-dropzone {
+  width: 100%;
+  min-height: 250px;
+  height: 100%;
+  border: 2px dashed #ccc;
+  /* Slightly darker to see boundary */
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #bbb;
+  background: #fafafa;
+  cursor: pointer;
+  box-sizing: border-box;
+  /* Ensure border is inside width */
+}
+
+.image-dropzone.dragover {
+  border-color: #333;
+  background: #f0f0f0;
+}
+
+.box-bordered {
+  border: 1px solid var(--primary-border);
+  padding: 2.5rem;
+  border-radius: 4px;
+  background: white;
+}
+
+/* Row 2: Actions & Controls */
+.image-actions-col {
+  grid-column: 1 / 2;
+  padding-top: 0.5rem;
+  align-self: start;
+  /* Ensures this cell doesn't stretch unless we want it to, but in auto row it's fine */
+}
+
+.controls-col {
+  grid-column: 2 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  margin-bottom: 2rem;
+  /* Removed border-bottom from here if not wanted, but user didn't specify. Left simple space. */
+  border-bottom: 1px solid #eee;
+}
+
+/* Button Replace */
+.btn-text-replace {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.85rem;
+  color: #999;
+  text-decoration: underline;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+
+.btn-text-replace:hover {
+  color: var(--accent-orange);
+}
+
+/* Row 3: Content */
+.sidebar-col {
+  grid-column: 1 / 2;
+  align-self: start;
+}
+
+/* Alignment fix for Ingredients vs Boxed Instructions */
+.sidebar-aligned {
+  padding-top: 2.5rem;
+  /* Matches padding of .box-bordered */
+  /* Add border width adjustment? 1px solid vs nothing. */
+  /* .box-bordered has 1px border + 2.5rem padding. 
+       .sidebar-col has 0. 
+       Visual alignment: Text baseline to text baseline.
+       If Box has 2.5rem padding, Text starts at 2.5rem + 1px from top edge.
+       If Sidebar has 2.5rem padding, Text starts at 2.5rem from top edge.
+       Difference is 1px. Negligible, or use 2.5rem + 1px.
+    */
+  padding-top: calc(2.5rem + 1px);
+}
+
+.main-content-col {
+  grid-column: 2 / -1;
+  align-self: start;
+  padding-left: 2rem;
+  /* Optional: Grid gap handles it, but user might want more breathing room? No, gap 2rem is fine. Let's remove this if gap is used. */
+  padding-left: 0;
+}
+
+
+.recipe-title {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  line-height: 1.1;
+}
+
+.recipe-description {
+  font-size: 1.1rem;
+  color: #555;
+  margin-bottom: 2rem;
+  max-width: 800px;
+}
+
+.recipe-meta-row-left {
+  display: flex;
+  gap: 2rem;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #777;
+}
+
+/* Controls */
+.version-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.label-small {
+  font-size: 0.75rem;
+  color: #999;
+  text-transform: uppercase;
+  margin-right: 0.5rem;
+}
+
+.btn-pill {
+  padding: 0.3rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  background: #f0f0f0;
+  text-decoration: none;
+  color: #333;
+  transition: all 0.2s;
+}
+
+.btn-pill.active {
+  background: var(--accent-pink);
+  color: #000;
+  font-weight: 500;
+}
+
+.btn-pill:hover {
+  background: #e0e0e0;
+}
+
+.btn-pill-new {
+  border: 1px dashed #ccc;
+  background: none;
+  border-radius: 20px;
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #666;
+  transition: all 0.2s;
+}
+
+.btn-pill-new:hover {
+  border-color: var(--accent-pink);
+  color: var(--accent-pink);
+}
+
+.btn-delete {
+  color: #d00;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+
+/* Headings Consistency */
+.section-heading {
+  font-size: 2rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #000;
+  display: inline-block;
+  min-width: 50px;
+}
+
+/* Ingredients */
+.ingredient-list {
+  list-style: none;
+  padding: 0;
+}
+
+.ingredient-item {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #f5f5f5;
+  display: flex;
+  align-items: baseline;
+  font-size: 0.95rem;
+}
+
+.ingredient-item input {
+  margin-right: 0.8rem;
+}
+
+/* Instructions */
+.instruction-step {
+  display: flex;
+  margin-bottom: 1.5rem;
+}
+
+.step-num {
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: #000;
+  width: 30px;
+  flex-shrink: 0;
+}
+
+.step-text {
+  line-height: 1.8;
+  font-size: 1.05rem;
+}
+
+/* Nutrition */
+.nutrition-box {
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+  margin-top: 2rem;
+}
+
+.nutrition-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.nutrition-table th {
+  text-align: left;
+  color: #888;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #ddd;
+  font-weight: 400;
+}
+
+.nutrition-table td {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.nutrition-table td.label {
+  font-weight: 600;
+}
+
+
+.nutrition-footer {
+  font-size: 0.7rem;
+  color: #aaa;
+  margin-top: 0.5rem;
+}
+
+.nutrition-highlight-row {
+  background-color: #eee0e0;
+  /* subtle warm highlight or just gray? User said light background. 
+     Let's try a very subtle warm tone to fit "make up a meal" or just light gray.
+     #f0f0f0 is safe. 
+  */
+  background-color: #fce4e4;
+  /* slightly reddish tint acting as highlight? Or maybe just white?
+  Wait, the user didn't specify color.
+  Let's use a nice subtle gray/off-white distinct from base. 
+  Base is #fafafa.
+  Let's make highlight pure white #ffffff with a border? or darker #eeeeee.
+  Let's try #f8f9fa is basically same.
+  Let's go with #f0f0f0 for now.
+  Actually, let's look at the image... "highlight Energy (kcal) row with a light background".
+  I'll use #fff if the box is gray. The box is #fafafa. #fff is lighter. 
+  But user might mean "highlight" as in emphasize.
+  Let's stick to a safe light gray/beige.
+  */
+  background-color: #f0f0f0;
+  font-weight: 700;
+}
+
+.nutrition-highlight-row td {
+  border-bottom: 1px solid #ddd;
+  /* padding-left: 0.5rem; */
+  /* Maybe add padding if background is used */
+}
+
+/* Ensure cell padding consistency if we add background */
+.nutrition-table tr {
+  /* transition? */
+}
+
+
+/* Notes */
+.notes-col {
+  /* grid-column and margin removed for flat grid alignment */
+  align-self: start;
+  padding-left: 2.5rem;
+  /* Align text with .box-bordered content */
+}
+
+/* Home & Library Styles (retained) */
+.home-container {
+  max-width: 800px;
+  /* margin-top handled by .page-offset */
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+
+.page-title {
+  font-size: 2.5rem;
+  color: #333;
+  margin-bottom: 2rem;
+  line-height: 1.2;
+}
+
+.home-subtitle {
+  font-size: 1.2rem;
+  color: #666;
+  margin-bottom: 3rem;
+}
+
+.chat-wrapper {
+  position: relative;
+  margin-bottom: 2rem;
+}
+
+.chat-input-area {
+  position: relative;
+  border: 1px solid #ccc;
+  background: white;
+  border-radius: 12px;
+  padding: 1rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  display: flex;
+  align-items: flex-start;
+}
+
+.chat-input-area:focus-within {
+  border-color: #000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.chat-textarea {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  resize: none;
+  min-height: 60px;
+  color: #333;
+}
+
+.btn-chat-send {
+  background: var(--accent-orange);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  margin-left: 0.5rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  transition: transform 0.2s;
+}
+
+.btn-chat-send:hover {
+  transform: scale(1.05);
+}
+
+.preview-card {
+  background: white;
+  border: 1px solid var(--border-color);
+  padding: 2.5rem;
+  border-radius: 12px;
+  text-align: left;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.preview-actions {
+  margin-top: 2rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+}
+
+.library-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 4rem;
+  background: #f9f9f9;
+  border-radius: 12px;
+}
+
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 2rem;
+}
+
+@media (min-width: 1024px) {
+  .recipe-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.recipe-card {
+  background: white;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  flex-direction: column;
+}
+
+.recipe-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.card-image {
+  height: 200px;
+  overflow: hidden;
+}
+
+.card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card-image-placeholder {
+  height: 200px;
+  background: #fafafa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  color: #ddd;
+}
+
+.card-content {
+  padding: 1.5rem;
+}
+
+.card-title {
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  line-height: 1.2;
+  margin-bottom: 0.5rem;
+  color: #000;
+}
+
+.card-meta {
+  font-size: 0.85rem;
+  color: #888;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .recipe-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .header-image-col,
+  .header-info-col,
+  .image-actions-col,
+  .controls-col,
+  .sidebar-col,
+  .main-content-col {
+    grid-column: auto;
+    padding-left: 0;
+  }
+
+  .header-info-col {
+    padding: 1.5rem;
+  }
+
+  .controls-col {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .sidebar-aligned {
+    padding-top: 0;
+  }
+}

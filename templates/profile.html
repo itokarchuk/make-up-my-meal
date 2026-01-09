@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container page-offset" style="max-width: 800px;">
+    <h1 class="page-title">Chef Profile</h1>
+
+    <div
+        style="background: white; padding: 2.5rem; border-radius: 16px; border: 1px solid #e5e5e5; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);">
+        {% if error %}
+        <div
+            style="background-color: #fef2f2; border: 1px solid #f87171; color: #dc2626; padding: 1rem; border-radius: 8px; margin-bottom: 2rem;">
+            <strong>Error:</strong> {{ error }}
+        </div>
+        {% endif %}
+        <form action="/profile" method="post">
+
+            <!-- Personal Information Section -->
+            <div style="margin-bottom: 3rem;">
+                <h2
+                    style="font-size: 1.5rem; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 2px solid #f0f0f0; color: #444;">
+                    Personal Information</h2>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <label style="display: block; font-weight: 600; margin-bottom: 0.5rem; color: #555;">Full
+                            Name</label>
+                        <input name="name" type="text" class="input-base" value="{{ profile.name or '' }}"
+                            placeholder="Your Name" style="width: 100%; box-sizing: border-box;">
+                    </div>
+                    <div>
+                        <label
+                            style="display: block; font-weight: 600; margin-bottom: 0.5rem; color: #555;">Nickname</label>
+                        <input name="nickname" type="text" class="input-base" value="{{ profile.nickname or '' }}"
+                            placeholder="Preferred Name" style="width: 100%; box-sizing: border-box;">
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 0.5rem; color: #555;">Email</label>
+                    <input type="text" class="input-base" value="{{ email }}" disabled
+                        style="background: #f9f9f9; color: #888; width: 100%; box-sizing: border-box; cursor: not-allowed;">
+                    <p style="font-size: 0.85rem; color: #999; margin-top: 0.25rem;">Contact support to change your
+                        email.</p>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 0.5rem; color: #555;">Country</label>
+
+                    <!-- Searchable Country Input -->
+                    <div style="position: relative;">
+                        <input type="text" id="country_search" list="country_list" class="input-base"
+                            placeholder="Type to search country..." autocomplete="off"
+                            style="width: 100%; box-sizing: border-box;">
+                        <datalist id="country_list">
+                            {% for c in countries %}
+                            <option value="{{ c.name }}" data-code="{{ c.code }}"></option>
+                            {% endfor %}
+                        </datalist>
+                        <input type="hidden" name="country" id="country_value" value="{{ profile.country or '' }}">
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem; display: flex; align-items: start; gap: 0.75rem;">
+                    <input type="checkbox" name="marketing_consent" id="marketing_consent" value="true" {% if
+                        profile.marketing_consent %}checked{% endif %}
+                        style="margin-top: 0.25rem; width: 1.25rem; height: 1.25rem;">
+                    <label for="marketing_consent"
+                        style="font-weight: 500; color: #555; cursor: pointer; line-height: 1.4;">
+                        Receive notifications regarding marketing and product updates via email.
+                    </label>
+                </div>
+            </div>
+
+            <!-- Preferences Section -->
+            <div style="margin-bottom: 3rem;">
+                <h2
+                    style="font-size: 1.5rem; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 2px solid #f0f0f0; color: #444;">
+                    Cooking Preferences</h2>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <label
+                            style="display: block; font-weight: 600; margin-bottom: 0.5rem; color: #555;">Language</label>
+
+                        <!-- Searchable Language Input -->
+                        <div style="position: relative;">
+                            <input type="text" id="language_search" list="language_list" class="input-base"
+                                placeholder="Type to search language..." autocomplete="off"
+                                style="width: 100%; box-sizing: border-box;">
+                            <datalist id="language_list">
+                                {% for l in languages %}
+                                <option value="{{ l.name }}" data-code="{{ l.code }}"></option>
+                                {% endfor %}
+                            </datalist>
+                            <input type="hidden" name="language" id="language_value"
+                                value="{{ profile.language or 'en' }}">
+                        </div>
+                        <p style="font-size: 0.85rem; color: #666; margin-top: 0.25rem;">Recipes will be translated to
+                            this language.</p>
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 600; margin-bottom: 0.5rem; color: #555;">Measurement
+                            Units</label>
+                        <select name="units" class="input-base" style="width: 100%; box-sizing: border-box;">
+                            <option value="metric" {% if profile.units=='metric' %}selected{% endif %}>Metric (g, ml)
+                            </option>
+                            <option value="imperial" {% if profile.units=='imperial' %}selected{% endif %}>Imperial (oz,
+                                cups)</option>
+                        </select>
+                        <p style="font-size: 0.85rem; color: #666; margin-top: 0.25rem;">Ingredients will vary based on
+                            this.</p>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 0.5rem; color: #555;">System Prompt
+                        (Global Preferences)</label>
+                    <p style="font-size: 0.85rem; color: #666; margin-bottom: 0.75rem; line-height: 1.5;">
+                        Tell the AI about your dietary requirements, likes, dislikes, or shopping habits (e.g., "I am
+                        vegetarian", "No cilantro", "I shop at Tesco").
+                        This will be applied to <strong>all</strong> new recipes and variations.
+                    </p>
+                    <textarea name="system_prompt" class="input-base" rows="5"
+                        style="width: 100%; box-sizing: border-box; font-family: inherit; line-height: 1.5;">{{ profile.system_prompt or '' }}</textarea>
+                </div>
+            </div>
+
+            <div style="text-align: right; border-top: 1px solid #eee; padding-top: 2rem;">
+                <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2rem; font-size: 1rem;">Save
+                    Preferences</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Sign Out Section -->
+    <div style="margin-top: 3rem; text-align: center;">
+        <a href="/logout"
+            style="display: inline-block; padding: 0.75rem 2rem; border: 1px solid #ccc; border-radius: 50px; text-decoration: none; color: #555; background: white; font-weight: 500; transition: all 0.2s;">
+            Log Out
+        </a>
+    </div>
+
+    <!-- Danger Zone -->
+    <div style="margin-top: 3rem; margin-bottom: 4rem;">
+        <h3 style="color: #dc2626; font-size: 1.25rem; margin-bottom: 1rem;">Danger Zone</h3>
+        <div
+            style="background: #fff5f5; border: 1px solid #fed7d7; border-radius: 12px; padding: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h4 style="margin: 0 0 0.5rem 0; color: #9b2c2c;">Delete Account</h4>
+                <p style="margin: 0; color: #c05621; font-size: 0.9rem;">Once you delete your account, there is no going
+                    back. Please be certain.</p>
+            </div>
+            <form action="/profile/delete" method="post"
+                onsubmit="return confirm('Are you absolutely sure you want to delete your account? This action cannot be undone.');">
+                <button type="submit"
+                    style="background: white; border: 1px solid #fc8181; color: #c53030; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s;">
+                    Delete Account
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Data passed from backend (serialized manually here for simplicity in accessing via JS)
+        // Actually, we can just use the DOM elements since we rendered options
+
+        function setupSearchableSelect(searchInputId, hiddenInputId, dataListId) {
+            const searchInput = document.getElementById(searchInputId);
+            const hiddenInput = document.getElementById(hiddenInputId);
+            const dataList = document.getElementById(dataListId);
+
+            // Map Name -> Code and Code -> Name
+            const nameToCode = {};
+            const codeToName = {};
+
+            // Simple iteration over options to build map
+            // Note: data attributes on option in datalist might not be accessible via .options depending on browser
+            // Safer to use the dataArray if we can pass it, OR parse the rendered HTML
+
+            // Let's parse the children of datalist to build our map
+            // This is robust enough for modern browsers
+            const options = dataList.querySelectorAll('option');
+            options.forEach(opt => {
+                const name = opt.value;
+                const code = opt.getAttribute('data-code');
+                nameToCode[name] = code;
+                codeToName[code] = name;
+            });
+
+            // Initial value set
+            if (hiddenInput.value && codeToName[hiddenInput.value]) {
+                searchInput.value = codeToName[hiddenInput.value];
+            }
+
+            // Input handler
+            searchInput.addEventListener('input', function (e) {
+                const val = this.value;
+                if (nameToCode[val]) {
+                    hiddenInput.value = nameToCode[val];
+                } else {
+                    // If user clears it or types invalid, potentially clear hidden input?
+                    // Or keep it? Let's clear if empty
+                    if (val === "") hiddenInput.value = "";
+                }
+            });
+
+            // On blur, if value is invalid, maybe reset to previous or clear?
+            // For now, let's just leave it flexible. The hidden input holds the truth.
+        }
+
+        setupSearchableSelect('country_search', 'country_value', 'country_list');
+        setupSearchableSelect('language_search', 'language_value', 'language_list');
+    });
+</script>
+{% endblock %}

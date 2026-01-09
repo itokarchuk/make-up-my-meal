@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Make-Up-A-Meal</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=2.4">
+</head>
+
+<body>
+
+    <nav class="container navbar">
+        <a href="/" class="logo">
+            <img src="/static/images/logo.png" alt="Make-Up-A-Meal" style="height: 60px;">
+        </a>
+        <div class="nav-links">
+            {% if request.cookies.get("sb_access_token") %}
+            <a href="/recipes" style="margin-right: 1.5rem;">Library</a>
+            <a href="/profile" style="margin-right: 0; text-decoration: none;" title="Profile">
+                <span style="font-size: 1.2rem;">👤</span>
+            </a>
+            {% else %}
+            <a href="/login" class="btn-nav">Sign In</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include "footer.html" %}
+
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

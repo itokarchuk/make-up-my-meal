@@ -1,0 +1,622 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="home-container container page-offset">
+    <h1 class="page-title">What shall we cook?</h1>
+    <p class="home-subtitle">Ask for a recipe, cooking tips, or ingredient advice.</p>
+
+    <!-- Chat Area -->
+    <div class="chat-wrapper">
+        <!-- Chat History / Messages Area -->
+        <div id="chatHistory" class="chat-history-container">
+            <!-- Content injected here -->
+
+        </div>
+
+        <div id="loading" style="display: none; color: #888; margin-bottom: 1rem; text-align: center;">
+            <em>✨ Thinking...</em>
+        </div>
+
+        <div class="chat-input-area">
+            <textarea id="recipeInput" class="chat-textarea"
+                placeholder="e.g. How to cook pasta? or What's the difference between stock and broth?"></textarea>
+            <button id="sendBtn" class="btn-chat-send">
+                <span>➔</span>
+            </button>
+        </div>
+    </div>
+
+</div>
+<!-- End Home Container -->
+
+<!-- Preview Area (Full Width) for Recipes -->
+<div id="previewArea" style="display: none; margin-top: 3rem;">
+    <div class="preview-card">
+        <!-- Content injected via JS -->
+        <div id="previewContent"></div>
+
+        <div class="preview-actions">
+            <button id="saveBtn" class="btn btn-primary">Save to Cookbook</button>
+            <button onclick="hidePreview()" class="btn btn-secondary">Close</button>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Email Modal -->
+<div id="emailModal" class="modal-overlay">
+    <div class="modal-content">
+        <h2 class="modal-title">Save your Recipe</h2>
+        <p style="margin-bottom: 1.5rem; color: #666;">Enter your email to save this recipe to your library.</p>
+
+        <div id="emailForm">
+            <input type="email" id="emailInputModal" class="modal-input" placeholder="name@example.com" required>
+            <button id="sendLinkBtn" class="btn btn-primary" style="width: 100%;">Get Magic Link</button>
+            <button onclick="closeModal()" class="btn btn-secondary"
+                style="width: 100%; margin-top: 0.5rem; background: transparent; color: #666; border: none; cursor: pointer;">Cancel</button>
+        </div>
+
+        <div id="emailSentMsg" style="display: none;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">📧</div>
+            <h3>Check your inbox!</h3>
+            <p>We sent a magic link to <strong id="sentEmailAddress"></strong>.</p>
+            <p>Click the link to sign in and save your recipe.</p>
+            <button onclick="closeModal()" class="btn btn-secondary" style="margin-top: 1rem;">Close</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Markdown Parser -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<style>
+    /* Chat UI Improvements */
+    .chat-history-container {
+        width: 100%;
+        max-width: 800px;
+        margin: 0 auto 2rem auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        /* Scrollable */
+        max-height: 500px;
+        overflow-y: auto;
+        padding: 1rem;
+        border: none;
+        background: transparent;
+    }
+
+    .user-message {
+        align-self: flex-end;
+        background: #eee;
+        padding: 1rem;
+        border-radius: 12px 12px 0 12px;
+        max-width: 80%;
+        color: #333;
+    }
+
+    .ai-message {
+        align-self: flex-start;
+        background: #fdfdfd;
+        border: 1px solid #eee;
+        padding: 1rem 1.5rem;
+        border-radius: 12px 12px 12px 0;
+        max-width: 85%;
+        text-align: left;
+        /* Explicit Left Align */
+        line-height: 1.6;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+    }
+
+    /* Markdown Styles within AI Message */
+    .ai-message p {
+        margin-bottom: 0.8rem;
+    }
+
+    .ai-message p:last-child {
+        margin-bottom: 0;
+    }
+
+    .ai-message ul,
+    .ai-message ol {
+        margin-left: 1.5rem;
+        margin-bottom: 0.8rem;
+    }
+
+    .ai-message li {
+        margin-bottom: 0.3rem;
+    }
+
+    .ai-message strong {
+        font-weight: 600;
+        color: #d00;
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(5px);
+    }
+
+    .modal-content {
+        background-color: #fefefe;
+        margin: 15% auto;
+        padding: 2rem;
+        border: 1px solid #888;
+        width: 90%;
+        max-width: 400px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        text-align: center;
+    }
+
+    .modal-title {
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+    }
+
+    .modal-input {
+        width: 100%;
+        padding: 0.8rem;
+        margin-bottom: 1rem;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 1rem;
+    }
+</style>
+
+<script>
+    const input = document.getElementById('recipeInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const loading = document.getElementById('loading');
+    const chatHistory = document.getElementById('chatHistory');
+    const previewArea = document.getElementById('previewArea');
+    const previewContent = document.getElementById('previewContent');
+    const saveBtn = document.getElementById('saveBtn');
+
+    // Modal Elements
+    const emailModal = document.getElementById('emailModal');
+    const emailInputModal = document.getElementById('emailInputModal');
+    const sendLinkBtn = document.getElementById('sendLinkBtn');
+    const emailForm = document.getElementById('emailForm');
+    const emailSentMsg = document.getElementById('emailSentMsg');
+
+    const isLoggedIn = {{ 'true' if user else 'false' }};
+
+    let currentRecipe = null;
+
+    function scrollToBottom() {
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+    }
+
+    function appendUserMessage(text) {
+        const div = document.createElement('div');
+        div.className = 'user-message';
+        div.textContent = text;
+        chatHistory.appendChild(div);
+        scrollToBottom();
+    }
+
+    function appendAiMessage(text, isHtml = false) {
+        const div = document.createElement('div');
+        div.className = 'ai-message';
+
+        if (isHtml) {
+            div.innerHTML = text;
+        } else {
+            // Parse Markdown
+            div.innerHTML = marked.parse(text);
+        }
+
+        chatHistory.appendChild(div);
+        scrollToBottom();
+    }
+
+    async function generate() {
+        const text = input.value.trim();
+        if (!text) return;
+
+        // Add user message immediately
+        appendUserMessage(text);
+        input.value = ''; // clear input
+
+        loading.style.display = 'block';
+
+        try {
+            const res = await fetch('/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text })
+            });
+            const data = await res.json();
+
+            // Handle errors
+            if (data.error) {
+                appendAiMessage("❌ Error: " + data.error);
+                return;
+            }
+
+            // Detect response type
+            if (data.type === 'chat') {
+                // Determine if it's text advice
+                appendAiMessage(data.content || "I have some advice, but no content was returned.");
+            }
+            else if (data.type === 'recipe') {
+                // Valid recipe
+                if (data.recipe) {
+                    currentRecipe = data.recipe;
+                    appendAiMessage(`I've created a recipe for **${data.recipe.name}**. Scroll down to see the details!`);
+                    renderPreview(data.recipe);
+                } else {
+                    appendAiMessage("⚠️ AI said it made a recipe, but it was empty.");
+                }
+            }
+            else if (data.type === 'refusal') {
+                // Guardrail refusal
+                appendAiMessage("🚫 " + (data.content || "I can't answer that."));
+            }
+            else {
+                // Fallback for older API or weird state
+                if (data.name && data.ingredients) {
+                    currentRecipe = data;
+                    renderPreview(data);
+                } else {
+                    appendAiMessage(JSON.stringify(data));
+                }
+            }
+
+        } catch (e) {
+            appendAiMessage("❌ Network/Server Error: " + e.message);
+        } finally {
+            loading.style.display = 'none';
+        }
+    }
+
+    sendBtn.addEventListener('click', generate);
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            generate();
+        }
+    });
+
+    function hidePreview() {
+        previewArea.style.display = 'none';
+        currentRecipe = null;
+    }
+
+    function openModal() {
+        emailModal.style.display = "block";
+        emailInputModal.focus();
+    }
+
+    function closeModal() {
+        emailModal.style.display = "none";
+    }
+
+    // Modal click outside to close
+    window.onclick = function (event) {
+        if (event.target == emailModal) {
+            closeModal();
+        }
+    }
+
+    sendLinkBtn.addEventListener('click', async () => {
+        const email = emailInputModal.value;
+        if (!email || !email.includes('@')) {
+            alert('Please enter a valid email.');
+            return;
+        }
+
+        sendLinkBtn.innerText = "Sending...";
+        sendLinkBtn.disabled = true;
+
+        try {
+            // Save pending recipe first
+            if (currentRecipe) {
+                localStorage.setItem('pendingRecipe', JSON.stringify(currentRecipe));
+            }
+
+            const formData = new FormData();
+            formData.append('email', email);
+
+            await fetch('/login', {
+                method: 'POST',
+                body: formData
+            });
+
+            // Switch to success view
+            document.getElementById('sentEmailAddress').innerText = email;
+            emailForm.style.display = 'none';
+            emailSentMsg.style.display = 'block';
+
+        } catch (e) {
+            alert("Error sending link: " + e.message);
+            sendLinkBtn.innerText = "Get Magic Link";
+            sendLinkBtn.disabled = false;
+        }
+    });
+
+    saveBtn.addEventListener('click', async () => {
+        if (!currentRecipe) return;
+
+        if (!isLoggedIn) {
+            openModal();
+            return;
+        }
+
+        saveBtn.innerText = 'Saving...';
+
+        try {
+            const res = await fetch('/api/recipes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ recipe: currentRecipe })
+            });
+            const resData = await res.json();
+            if (resData.id) {
+                window.location.href = `/recipes/${resData.id}`;
+            } else {
+                alert('Save failed');
+            }
+        } catch (e) {
+            alert('Error: ' + e.message);
+        } finally {
+            saveBtn.innerText = 'Save to Cookbook';
+        }
+    });
+
+    // Check for pending recipe on load
+    window.addEventListener('load', async () => {
+        if (isLoggedIn) {
+            const pending = localStorage.getItem('pendingRecipe');
+            if (pending) {
+                try {
+                    const recipe = JSON.parse(pending);
+
+                    // Show Notification
+                    const notif = document.createElement('div');
+                    notif.style.cssText = "position:fixed;top:20px;right:20px;background:#4CAF50;color:white;padding:15px;border-radius:8px;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.1);font-weight:500;";
+                    notif.innerText = "Saving your recipe...";
+                    document.body.appendChild(notif);
+
+                    const res = await fetch('/api/recipes', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ recipe: recipe })
+                    });
+                    const resData = await res.json();
+
+                    // Clear pending
+                    localStorage.removeItem('pendingRecipe');
+
+                    if (resData.id) {
+                        // Small delay to let user see the message
+                        setTimeout(() => {
+                            window.location.href = `/recipes/${resData.id}`;
+                        }, 800);
+                    } else {
+                        notif.innerText = "Failed to save recipe.";
+                        notif.style.background = "#d00";
+                    }
+                } catch (e) {
+                    console.error("Failed to restore pending recipe", e);
+                }
+            }
+        }
+    });
+
+    function renderPreview(data) {
+        previewArea.style.display = 'block';
+
+        // Helper to safely get values (Strings)
+        const val = (obj, key) => (obj && obj[key] !== null && obj[key] !== undefined) ? obj[key] : '-';
+        const valUnit = (obj, key, unit) => (obj && obj[key]) ? obj[key] + unit : '-';
+
+        // Helper to safely get INTEGER values (Numbers)
+        const valInt = (obj, key) => (obj && obj[key] != null) ? Math.round(obj[key]) : '-';
+        const valIntUnit = (obj, key, unit) => (obj && obj[key] != null) ? Math.round(obj[key]) + unit : '-';
+
+        // Helper for Ingredient Amounts (Integers or Max 1 decimal)
+        const valAmt = (amt) => {
+            if (!amt) return '';
+            const f = parseFloat(amt);
+            if (isNaN(f)) return amt;
+            // Round to 1 decimal
+            const rounded = Math.round(f * 10) / 10;
+            return rounded; // JS automatically stringifies 71.0 as "71", 0.5 as "0.5"
+        };
+
+        // Header (Full width for now, mimicking detail header content but without image col)
+        let html = `
+            <div style="margin-bottom: 2rem; border-bottom: 1px solid #eee; padding-bottom: 1rem;">
+                <h1 class="recipe-title">${data.name}</h1>
+                <p class="recipe-description" style="margin-bottom: 1rem;">${data.description}</p>
+                <div class="recipe-meta-row-left">
+                    <div class="meta-item">⏱ ${data.cooking_time}</div>
+                    <div class="meta-item">🍽️ ${data.servings} servings</div>
+                    <div class="meta-item">⚖️ ${data.serving_size}</div>
+                    <div class="meta-item">📊 ${val(data.meta, 'difficulty')}</div>
+                </div>
+            </div>
+
+            <!-- Main Grid -->
+            <div class="recipe-detail-grid" style="margin-bottom: 0;">
+                
+                <!-- LEFT COL: Ingredients & Nutrition -->
+                <div class="sidebar-col sidebar-aligned">
+                    <div class="section-block">
+                        <h3 class="section-heading">Ingredients</h3>
+                        <ul class="ingredient-list">`;
+
+        data.ingredients.forEach(i => {
+            html += `
+            <li class="ingredient-item">
+                <input type="checkbox" onclick="toggleIng(this)">
+                <span>
+                    <strong>${valAmt(i.amount)} ${i.unit || ''}</strong> ${i.item}
+                    ${i.notes ? `<br><em style="color:#999; font-size: 0.9em;">${i.notes}</em>` : ''}
+                </span>
+            </li>`;
+        });
+
+        html += `   </ul>
+                </div>
+            </div>`; // End Ingredients Block & Sidebar Col
+
+        // GRID ITEM 2: Instructions (Right Col, Row 1)
+        html += `
+                <div class="main-content-col">
+                    <div class="box-bordered">
+                        <h3 class="section-heading">Instructions</h3>
+                        <div class="instructions-list">`;
+        data.instructions.forEach((step, index) => {
+            html += `
+            <div class="instruction-step">
+                <div class="step-num">${index + 1}</div>
+                <div class="step-text">${step}</div>
+            </div>`;
+        });
+        html += `       </div>
+                    </div>
+                </div>`; // End Main Content (Instructions)
+
+        // GRID ITEM 3: Nutrition (Left Col, Row 2)
+        if (data.nutrition_value) {
+            const n = data.nutrition_value;
+            html += `
+            <div class="sidebar-col">
+                <div class="section-block">
+                <h3 class="section-heading">Nutrition Facts</h3>
+                <div class="nutrition-box">
+                    <table class="nutrition-table" style="width: 100%;">`;
+
+            // NEW FORMAT
+            if (n.per_serving) {
+                html += `
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Portion ${n.serving_g ? `<span style="font-weight:normal; font-size:0.85em; color:#666;">(${parseInt(n.serving_g)}g)</span>` : ''}</th>
+                            <th>100g</th>
+                            <th>Macro %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="nutrition-highlight-row">
+                            <td class="label" style="padding-left: 0.5rem;">Energy</td>
+                            <td>${valInt(n.per_serving, 'energy_kcal')} kcal</td>
+                            <td>${valInt(n.per_100g, 'energy_kcal')} kcal</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Protein</td>
+                            <td>${valIntUnit(n.per_serving, 'protein_g', 'g')}</td>
+                            <td>${valIntUnit(n.per_100g, 'protein_g', 'g')}</td>
+                            <td>${n.macro_distribution ? Math.round(n.macro_distribution.protein_pct) + '%' : '-'}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Fat</td>
+                            <td>${valIntUnit(n.per_serving, 'fat_g', 'g')}</td>
+                            <td>${valIntUnit(n.per_100g, 'fat_g', 'g')}</td>
+                            <td>${n.macro_distribution ? Math.round(n.macro_distribution.fat_pct) + '%' : '-'}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Carbs</td>
+                            <td>${valIntUnit(n.per_serving, 'carbs_g', 'g')}</td>
+                            <td>${valIntUnit(n.per_100g, 'carbs_g', 'g')}</td>
+                            <td>${n.macro_distribution ? Math.round(n.macro_distribution.carbs_pct) + '%' : '-'}</td>
+                        </tr>
+                    </tbody>`;
+            } else {
+                // FALLBACK
+                html += `
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Portion</th>
+                            <th>100g</th>
+                            <th>%*</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                         <tr class="nutrition-highlight-row">
+                            <td class="label" style="padding-left: 0.5rem;">Energy (kcal)</td>
+                            <td>${valInt(n.calories, 'per_serving')}</td>
+                            <td>${valInt(n.calories, 'per_100g')}</td>
+                            <td style="padding-right: 0.5rem;">${valIntUnit(n.calories, 'percentage_daily_value', '%')}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Protein</td>
+                            <td>${valIntUnit(n.protein, 'per_serving', 'g')}</td>
+                            <td>${valIntUnit(n.protein, 'per_100g', 'g')}</td>
+                            <td>${valIntUnit(n.protein, 'percentage_daily_value', '%')}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Fat</td>
+                            <td>${valIntUnit(n.fat, 'per_serving', 'g')}</td>
+                            <td>${valIntUnit(n.fat, 'per_100g', 'g')}</td>
+                            <td>${valIntUnit(n.fat, 'percentage_daily_value', '%')}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding-left: 0.5rem;">Carbs</td>
+                            <td>${valIntUnit(n.carbs, 'per_serving', 'g')}</td>
+                            <td>${valIntUnit(n.carbs, 'per_100g', 'g')}</td>
+                            <td>${valIntUnit(n.carbs, 'percentage_daily_value', '%')}</td>
+                        </tr>
+                    </tbody>`;
+            }
+
+            html += `
+                    </table>
+                    <p class="nutrition-footer">
+                         ${n.per_serving ? 'AI estimates. Macro % based on calories.' : '* % Daily Value. AI estimates.'}
+                    </p>
+                </div>
+            </div>`;
+        }
+        html += `</div>`; // End Grid Item 3
+
+        // GRID ITEM 4: Chef's Notes (Right Col, Row 2)
+        html += `<div class="main-content-col">`;
+        if (data.cooking_notes && data.cooking_notes.length > 0) {
+            html += `
+            <div class="notes-col">
+                <h3 class="section-heading">Chef's Notes</h3>
+                <ul class="notes-list">`;
+            data.cooking_notes.forEach(note => {
+                html += `<li>${note}</li>`;
+            });
+            html += `</ul></div>`;
+        }
+        html += `</div>`; // End Grid Item 4
+
+        html += `</div>`; // End Grid
+
+        previewContent.innerHTML = html;
+        previewArea.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Checkbox toggle function
+    function toggleIng(cb) {
+        const span = cb.nextElementSibling;
+        if (cb.checked) {
+            span.style.textDecoration = 'line-through';
+            span.style.color = '#ccc';
+        } else {
+            span.style.textDecoration = 'none';
+            span.style.color = 'inherit';
+        }
+    }
+</script>
+{% endblock %}
